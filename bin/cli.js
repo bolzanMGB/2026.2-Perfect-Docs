@@ -41,12 +41,13 @@ if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
   process.exit(1);
 }
 start({ root, ...opt }).then(({ port }) => {
-  let url = `http://localhost:${port}`;
-  if (process.env.CODESPACE_NAME) {
-    url = `https://${process.env.CODESPACE_NAME}-${port}.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN || 'app.github.dev'}`;
-  }
+  const url = `http://localhost:${port}`;
   console.log(`\n  perfect-docs servindo ${root}\n  → ${url}\n`);
-  if (opt.open && !process.env.CODESPACE_NAME) {
+  if (process.env.CODESPACE_NAME) {
+    console.log('  Codespaces: Ctrl/Cmd+clique no link acima, ou aba PORTAS → porta ' + port + ' → "Abrir no navegador".\n');
+    // $BROWSER abre a porta encaminhada já autenticada (igual ao mkdocs serve)
+    if (opt.open && process.env.BROWSER) cp.exec(`"${process.env.BROWSER}" ${url}`, () => {});
+  } else if (opt.open) {
     const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start ""' : 'xdg-open';
     cp.exec(`${cmd} ${url}`, () => {});
   }
