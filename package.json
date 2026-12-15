@@ -1,0 +1,32 @@
+{
+  "name": "perfect-docs",
+  "version": "1.0.0",
+  "description": "Site de documentação local a partir de arquivos Markdown, com editor WYSIWYG, busca e criação de páginas pela interface.",
+  "bin": {
+    "perfect-docs": "bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "web",
+    "docs.config.example.json",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "highlight.js": "^11.10.0",
+    "markdown-it": "^14.1.0",
+    "turndown": "^7.2.0",
+    "turndown-plugin-gfm": "^1.0.2"
+  },
+  "keywords": [
+    "markdown",
+    "docs",
+    "wysiwyg",
+    "cli",
+    "documentation"
+  ]
+}

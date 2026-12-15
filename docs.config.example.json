@@ -1,0 +1,9 @@
+{
+  "title": "UnB - QuantumVR",
+  "github": "https://github.com/usuario/repositorio",
+  "tabs": [
+    { "label": "Home", "path": "" },
+    { "label": "Evolução dos Modelos Atômicos", "path": "01-evolucao" },
+    { "label": "Projeto", "path": "projeto" }
+  ]
+}
