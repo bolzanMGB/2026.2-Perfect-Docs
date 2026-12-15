@@ -9,7 +9,7 @@ const { build } = require('../src/build');
 const { Docs } = require('../src/docs');
 
 const opt = { port: 4000, host: '127.0.0.1', open: true };
-let dir = '.';
+let dir = null;
 const a = process.argv.slice(2);
 let init = false, title = '', noStart = false, mode = 'serve';
 let out = 'dist', base, branch = 'gh-pages', message = 'Deploy perfect-docs';
@@ -25,12 +25,15 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--message') message = a[++i];
   else if (a[i] === '--no-start') noStart = true;
   else if (a[i] === '-h' || a[i] === '--help') {
-    console.log(`perfect-docs init [pasta] [--title "Nome"] [--no-start]   cria a estrutura e sobe o servidor\nperfect-docs build [pasta] [--out dist] [--base /repo]   gera site estático\nperfect-docs deploy [pasta] [--branch gh-pages] [--base /repo]   publica no GitHub Pages\nperfect-docs [pasta] [opções]\n\n  pasta         pasta com os .md (padrão: diretório atual)\n  -p, --port    porta (padrão 4000)\n  --host        host (padrão 127.0.0.1; use 0.0.0.0 para expor na rede)\n  --no-open     não abrir o navegador`);
+    console.log(`perfect-docs init [pasta-do-repo] [--title "Nome"] [--no-start]   cria <repo>/docs e sobe o servidor\nperfect-docs build [pasta] [--out dist] [--base /repo]   gera site estático\nperfect-docs deploy [pasta] [--branch gh-pages] [--base /repo]   publica no GitHub Pages\nperfect-docs [pasta] [opções]\n\n  pasta         pasta com os .md (padrão: ./docs se existir, senão o diretório atual)\n  -p, --port    porta (padrão 4000)\n  --host        host (padrão 127.0.0.1; use 0.0.0.0 para expor na rede)\n  --no-open     não abrir o navegador`);
     process.exit(0);
   } else dir = a[i];
 }
-const root = path.resolve(dir);
-if (init) scaffold(root, title || path.basename(root));
+const isDir = (p) => fs.existsSync(p) && fs.statSync(p).isDirectory();
+const repo = path.resolve(dir || '.');
+// init cria tudo dentro de <repo>/docs; sem pasta explícita, usa ./docs se existir
+const root = init ? path.join(repo, 'docs') : dir ? repo : isDir(path.join(repo, 'docs')) ? path.join(repo, 'docs') : repo;
+if (init) scaffold(repo, root, title || path.basename(repo));
 if (init && noStart) process.exit(0);
 if (mode === 'build' || mode === 'deploy') { run(mode); process.exit(0); }
 if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
@@ -49,21 +52,21 @@ start({ root, ...opt }).then(({ port }) => {
   }
 });
 
-function scaffold(root, title) {
+function scaffold(repo, root, title) {
   fs.mkdirSync(root, { recursive: true });
   const put = (rel, txt) => {
     const f = path.join(root, rel);
-    if (fs.existsSync(f)) return console.log('  = ' + rel + ' (já existe, mantido)');
+    const shown = path.relative(repo, f) || rel;
+    if (fs.existsSync(f)) return console.log('  = ' + shown + ' (já existe, mantido)');
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, txt);
-    console.log('  + ' + rel);
+    console.log('  + ' + shown);
   };
   put('docs.config.json', JSON.stringify({ title }, null, 2) + '\n');
   put('README.md', `# ${title}\n\nBem-vindo! Use o **+** na barra lateral para criar páginas e **✎ Editar** para editar.\n`);
   put('01-introducao/01-resumo.md', `# Resumo\n\n## 1. Primeira seção\n\n<p align="center">Tabela 1 - Exemplo</p>\n\n| Nome | Autor | Data |\n|---|---|---|\n| Exemplo | Fulano | 2026 |\n\n<p align="center"><small>Fonte: Autoria própria</small></p>\n`);
-  if (!fs.existsSync(path.join(root, '.git'))) {
-    try { cp.execSync('git init', { cwd: root, stdio: 'ignore' }); console.log('  + git init'); } catch (_) {}
-  }
+  try { cp.execSync('git rev-parse --is-inside-work-tree', { cwd: repo, stdio: 'ignore' }); }
+  catch (_) { try { cp.execSync('git init', { cwd: repo, stdio: 'ignore' }); console.log('  + git init'); } catch (_e) {} }
 }
 
 function run(m) {

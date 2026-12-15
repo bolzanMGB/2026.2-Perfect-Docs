@@ -1,7 +1,7 @@
 {
   "name": "perfect-docs",
   "version": "1.0.0",
-  "description": "Site de documentação local a partir de arquivos Markdown, com editor WYSIWYG, busca e criação de páginas pela interface.",
+  "description": "Edit Markdown docs visually on localhost straight to .md files, deploys to GitHub Pages.",
   "bin": {
     "perfect-docs": "bin/cli.js"
   },
@@ -24,9 +24,22 @@
   },
   "keywords": [
     "markdown",
-    "docs",
     "wysiwyg",
+    "documentation",
+    "docs",
     "cli",
-    "documentation"
-  ]
+    "github-pages"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bolzanMGB/2026.2-Perfect-Docs.git"
+  },
+  "homepage": "https://github.com/bolzanMGB/2026.2-Perfect-Docs#readme",
+  "bugs": {
+    "url": "https://github.com/bolzanMGB/2026.2-Perfect-Docs/issues"
+  },
+  "scripts": {
+    "start": "node bin/cli.js example --no-open",
+    "check": "node --check bin/cli.js && node --check src/server.js && node --check web/app.js"
+  }
 }

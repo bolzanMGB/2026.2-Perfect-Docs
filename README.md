@@ -1,74 +1,112 @@
 # perfect-docs
 
-Site de documentação **local** a partir de arquivos `.md`, com visual escuro, editor WYSIWYG, busca e criação de páginas pelo botão `+`.
+> Edit Markdown docs visually on localhost straight to `.md` files, deploys to GitHub Pages.
 
-## Uso rápido (só precisa do Node 18+)
+Site de documentação **local** a partir de arquivos `.md`: tema escuro, abas, menu lateral, *Table of contents*, busca, editor WYSIWYG e criação de páginas pelo botão `+`. Publica um site estático no GitHub Pages com um comando.
 
-Troque `SEU-USUARIO` pelo dono deste repositório no GitHub:
+## Requisitos
 
-```bash
-# criar um projeto novo e abrir no navegador
-npx github:SEU-USUARIO/perfect-docs init meu-site --title "Meu Projeto"
+| Item | Versão | Para quê |
+|---|---|---|
+| **Node.js** | 18 ou mais novo | executa o programa |
+| **npm** | vem com o Node | baixa as dependências |
+| **git** | qualquer | `init`, `deploy` e clonar o repositório |
+| **gh** (GitHub CLI) | opcional | ativa o GitHub Pages automaticamente no `deploy` |
 
-# abrir docs de uma pasta existente (rode dentro do repo com .md)
-npx github:SEU-USUARIO/perfect-docs
-```
+Sistemas: Linux, macOS, Codespaces e Windows via WSL. As dependências (`markdown-it`, `highlight.js`, `turndown`, `turndown-plugin-gfm`) são instaladas sozinhas.
 
-Nada é instalado globalmente. Para ter o comando fixo: `npm i -g github:SEU-USUARIO/perfect-docs` e usar `perfect-docs init meu-site`.
+## Instalação
 
-## Instalação (Linux / Codespaces)
-
-```bash
-unzip perfect-docs.zip && cd perfect-docs
-npm install
-npm link            # cria o comando global `perfect-docs`
-```
-
-## Uso (em qualquer repositório)
+### Opção A — sem instalar nada (recomendada)
 
 ```bash
-cd ~/meu-repo-de-notas
-perfect-docs                 # usa a pasta atual
-perfect-docs docs -p 5000    # outra pasta/porta
+npx github:bolzanMGB/2026.2-Perfect-Docs init --title "Meu Projeto"
 ```
 
-Abra o endereço impresso (no Codespaces, a porta é encaminhada automaticamente).
-
-## Publicar no GitHub Pages (um comando)
-
-Dentro do repositório que tem os `.md` (com `origin` apontando para o GitHub):
+### Opção B — clonar e instalar o comando `perfect-docs`
 
 ```bash
-npx github:SEU-USUARIO/perfect-docs deploy
+git clone https://github.com/bolzanMGB/2026.2-Perfect-Docs.git perfect-docs
+cd perfect-docs
+./install.sh
 ```
 
-Gera o site estático (somente leitura), envia para o branch `gh-pages` e, se o `gh` estiver instalado, ativa o Pages sozinho. Caso contrário, ative uma vez em **Settings → Pages → Branch `gh-pages` / root**. O endereço sai no terminal: `https://USUARIO.github.io/REPO/`.
-
-Opções: `--base /repo` (caminho do site; automático pelo nome do repo, vazio para `usuario.github.io`), `--branch`, `--message`. Para só gerar a pasta sem publicar: `perfect-docs build --out dist`.
-
-## Como a estrutura vira site
-
-- **Abas do topo** = pastas de 1º nível (+ `Home` para `.md` na raiz).
-- **Menu lateral** = páginas da aba ativa; subpastas viram grupos.
-- **Ordem**: prefixos numéricos (`01-`, `02-`) ou `order: 3` no frontmatter. `README.md`/`index.md` vêm primeiro.
-- **Título da página**: frontmatter `title:`, senão o primeiro `# H1`, senão o nome do arquivo.
-- **Config opcional** (`docs.config.json` na raiz): `title`, `github`, `tabs` (veja `docs.config.example.json`). Sem ele, título e GitHub vêm do `git remote`.
-
-## Markdown avançado
-
-- Centralizar: `<p align="center">Tabela 1 - Legenda</p>` (ou botão **Centralizar** no editor).
-- Rodapé discreto: `<p align="center"><small>Fonte: ...</small></p>`
-- Células mescladas: HTML com `colspan`/`rowspan` (no editor: **Mesclar →**, ou modo `</> Markdown`).
-- Dentro de blocos HTML use `<b>`/`<i>` (Markdown não é interpretado ali).
-- Imagens: `![alt](img/foto.png)` relativo ao `.md`.
-
-## Segurança
-
-Escuta só em `127.0.0.1` por padrão e só lê/escreve `.md` dentro da pasta apontada.
+O `install.sh` confere os requisitos, instala as dependências e cria o comando global. Para atualizar depois: `git pull && ./install.sh`.
 
 ## Novo repositório com um comando
 
 ```bash
-perfect-docs init meu-novo-repo --title "UnB - QuantumVR"
+mkdir meu-projeto && cd meu-projeto
+perfect-docs init --title "UnB - QuantumVR"      # ou: npx github:bolzanMGB/2026.2-Perfect-Docs init ...
 ```
-Cria a pasta, `docs.config.json`, `README.md`, uma página de exemplo, roda `git init` e abre o servidor (use `--no-start` para só criar). Arquivos existentes nunca são sobrescritos.
+
+Roda `git init` (se ainda não for um repositório) e cria **tudo dentro de `docs/`**, sem tocar no resto do repo:
+
+```
+meu-projeto/
+└── docs/
+    ├── docs.config.json          # opcional: título, link do GitHub, abas
+    ├── README.md                 # aba "Home"
+    └── 01-introducao/
+        └── 01-resumo.md          # cada pasta de 1º nível vira uma aba
+```
+
+Use `--no-start` para só criar a estrutura. Arquivos existentes nunca são sobrescritos.
+
+## Uso
+
+Dentro do repositório (usa `./docs` se existir, senão a pasta atual):
+
+```bash
+perfect-docs                       # abre o editor em http://localhost:4000
+perfect-docs outra-pasta -p 5000   # pasta e porta explícitas
+perfect-docs deploy                # publica no GitHub Pages
+perfect-docs build --out dist      # só gera o site estático
+```
+
+Sem instalar, troque `perfect-docs` por `npx github:bolzanMGB/2026.2-Perfect-Docs`.
+
+### Publicar no GitHub Pages
+
+```bash
+perfect-docs deploy
+```
+
+Gera o site estático (somente leitura), envia para o branch `gh-pages` e, se o `gh` estiver instalado, ativa o Pages sozinho. Caso contrário, ative uma vez em **Settings → Pages → Branch `gh-pages` / root**. O endereço sai no terminal: `https://USUARIO.github.io/REPO/`.
+
+Opções: `--base /repo` (automático pelo nome do repo; vazio para `usuario.github.io`), `--branch`, `--message`.
+
+## Como a estrutura vira site
+
+- **Abas do topo** = pastas de 1º nível (+ `Home` para `.md` na raiz de `docs/`).
+- **Menu lateral** = páginas da aba ativa; subpastas viram grupos.
+- **Ordem**: prefixos numéricos (`01-`, `02-`) ou `order: 3` no frontmatter. `README.md`/`index.md` vêm primeiro.
+- **Título da página**: frontmatter `title:`, senão o primeiro `# H1`, senão o nome do arquivo.
+- **Config opcional** (`docs.config.json`): `title`, `github`, `tabs` (veja `docs.config.example.json`). Sem ele, título e GitHub vêm do `git remote`.
+
+## Markdown avançado
+
+- Centralizar: `<p align="center">Tabela 1 - Legenda</p>` (ou o botão **Centralizar** no editor).
+- Rodapé discreto: `<p align="center"><small>Fonte: ...</small></p>`
+- Células mescladas: HTML com `colspan`/`rowspan` (no editor: **Mesclar →**, ou o modo `</> Markdown`).
+- Dentro de blocos HTML use `<b>`/`<i>` (Markdown não é interpretado ali).
+- Imagens: `![alt](img/foto.png)` relativo ao `.md`.
+
+## Problemas comuns
+
+| Sintoma | Solução |
+|---|---|
+| `EACCES` ao instalar | o `install.sh` já cai para `~/.local/bin`; adicione-o ao `PATH` |
+| `perfect-docs: command not found` | abra um novo terminal ou ajuste o `PATH` como o instalador indicou |
+| Porta ocupada | o programa tenta a próxima porta; ou use `-p 5000` |
+| `Node ... é antigo` | atualize para o Node 18+ (`nvm install --lts`) |
+| `deploy` falha no push | confira `git remote -v` e seu login no GitHub |
+| Site publicado dá 404 | **Settings → Pages → Branch `gh-pages` / root** |
+
+## Segurança
+
+Escuta só em `127.0.0.1` por padrão e só lê/escreve `.md` dentro da pasta apontada. O site publicado no Pages é somente leitura.
+
+## Licença
+
+MIT
