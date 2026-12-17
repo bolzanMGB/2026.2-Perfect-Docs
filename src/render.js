@@ -2,6 +2,7 @@
 const MarkdownIt = require('markdown-it');
 const hljs = require('highlight.js');
 const path = require('path');
+const katex = require('katex');
 
 const slugify = (s) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'secao';
@@ -33,6 +34,53 @@ md.core.ruler.push('toc_ids', (state) => {
   }
   state.env.toc = toc;
 });
+
+// ---------- matemática: $inline$ e $$bloco$$ (KaTeX) ----------
+const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const tex = (src, display) => {
+  try { return katex.renderToString(src, { displayMode: display, throwOnError: false }); } catch (_) { return escAttr(src); }
+};
+md.inline.ruler.before('escape', 'math_inline', (state, silent) => {
+  const s = state.src, p = state.pos;
+  if (s.charCodeAt(p) !== 0x24 || s.charCodeAt(p + 1) === 0x24) return false;
+  const nx = s[p + 1];
+  if (nx === undefined || /\s/.test(nx)) return false;
+  let e = p + 1;
+  while ((e = s.indexOf('$', e)) !== -1) {
+    let b = e - 1, bs = 0;
+    while (s[b] === '\\') { bs++; b--; }
+    if (bs % 2 === 0) break;
+    e++;
+  }
+  if (e === -1 || e === p + 1 || /\s/.test(s[e - 1]) || /\d/.test(s[e + 1] || '')) return false;
+  if (!silent) { const t = state.push('math_inline', 'span', 0); t.content = s.slice(p + 1, e); }
+  state.pos = e + 1;
+  return true;
+});
+md.block.ruler.before('fence', 'math_block', (state, start, end, silent) => {
+  let pos = state.bMarks[start] + state.tShift[start], max = state.eMarks[start];
+  if (state.sCount[start] - state.blkIndent >= 4 || state.src.slice(pos, pos + 2) !== '$$') return false;
+  const first = state.src.slice(pos + 2, max);
+  let content = '', next = start, found = false;
+  if (first.trim().endsWith('$$')) { content = first.trim().slice(0, -2); found = true; }
+  else {
+    content = first + '\n';
+    while (++next < end) {
+      pos = state.bMarks[next] + state.tShift[next]; max = state.eMarks[next];
+      const line = state.src.slice(pos, max);
+      if (line.trim().endsWith('$$')) { content += line.trim().slice(0, -2); found = true; break; }
+      content += line + '\n';
+    }
+  }
+  if (!found) return false;
+  if (silent) return true;
+  state.line = next + 1;
+  const t = state.push('math_block', 'div', 0);
+  t.block = true; t.content = content.trim(); t.map = [start, state.line];
+  return true;
+}, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
+md.renderer.rules.math_inline = (t, i) => `<span class="math" contenteditable="false" data-tex="${escAttr(t[i].content)}" data-display="0">${tex(t[i].content, false)}</span>`;
+md.renderer.rules.math_block = (t, i) => `<div class="math" contenteditable="false" data-tex="${escAttr(t[i].content)}" data-display="1">${tex(t[i].content, true)}</div>\n`;
 
 const external = /^([a-z][a-z0-9+.-]*:|#|\/\/|\/)/i;
 const join = (dir, p) => path.posix.normalize(path.posix.join(dir || '', p));
@@ -67,7 +115,7 @@ md.renderer.rules.image = (t, i, o, env, self) => {
 
 function render(markdown, dir = '', base = '') {
   const env = { dir, base };
-  const html = md.render(markdown || '', env);
+  const html = md.render(markdown || '', env).replace(/<table/g, '<div class="tbl"><table').replace(/<\/table>/g, '</table></div>');
   return { html, toc: env.toc || [] };
 }
 

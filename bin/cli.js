@@ -65,7 +65,7 @@ function scaffold(repo, root, title) {
   };
   put('docs.config.json', JSON.stringify({ title }, null, 2) + '\n');
   put('README.md', `# ${title}\n\nBem-vindo! Use o **+** na barra lateral para criar páginas e **✎ Editar** para editar.\n`);
-  put('01-introducao/01-resumo.md', `# Resumo\n\n## 1. Primeira seção\n\n<p align="center">Tabela 1 - Exemplo</p>\n\n| Nome | Autor | Data |\n|---|---|---|\n| Exemplo | Fulano | 2026 |\n\n<p align="center"><small>Fonte: Autoria própria</small></p>\n`);
+  put('01-introducao/01.01-resumo.md', `# Resumo\n\n## 1. Primeira seção\n\n<p align="center">Tabela 1 - Exemplo</p>\n\n| Nome | Autor | Data |\n|---|---|---|\n| Exemplo | Fulano | 2026 |\n\n<p align="center"><small>Fonte: Autoria própria</small></p>\n`);
   try { cp.execSync('git rev-parse --is-inside-work-tree', { cwd: repo, stdio: 'ignore' }); }
   catch (_) { try { cp.execSync('git init', { cwd: repo, stdio: 'ignore' }); console.log('  + git init'); } catch (_e) {} }
 }

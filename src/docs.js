@@ -8,9 +8,10 @@ const IGNORE = new Set(['node_modules', 'dist', 'build']);
 const coll = new Intl.Collator('pt', { numeric: true, sensitivity: 'base' });
 const err = (status, msg) => Object.assign(new Error(msg), { status });
 const pretty = (n) => {
-  const s = n.replace(/\.md$/i, '').replace(/^\d+[-_.\s]+/, '').replace(/[-_]+/g, ' ');
+  const s = n.replace(/\.md$/i, '').replace(/^\d+(?:\.\d+)*[-_.\s]+/, '').replace(/[-_]+/g, ' ');
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+const numOf = (n) => { const m = n.match(/^(\d+(?:\.\d+)*)(?=[-_.\s])/); return m ? m[1].split('.').map((x) => String(Number(x))).join('.') : ''; };
 const isIndex = (n) => /^(index|readme)\.md$/i.test(n);
 
 function splitFront(raw) {
@@ -65,12 +66,12 @@ class Docs {
       if (e.isFile() && /\.md$/i.test(e.name)) {
         const raw = fs.readFileSync(path.join(abs, e.name), 'utf8');
         const { meta, body } = splitFront(raw);
-        const it = { type: 'page', name: e.name, path: key.replace(/\.md$/i, ''), title: this.titleOf(raw, e.name), idx: isIndex(e.name) ? 1 : 0, order: meta.order !== undefined ? Number(meta.order) : 1e9 };
+        const it = { type: 'page', name: e.name, num: numOf(e.name), path: key.replace(/\.md$/i, ''), title: this.titleOf(raw, e.name), idx: isIndex(e.name) ? 1 : 0, order: meta.order !== undefined ? Number(meta.order) : 1e9 };
         if (withText) it.text = body.replace(/<[^>]+>/g, ' ').replace(/[#*_`>|\[\]()!-]/g, ' ').replace(/\s+/g, ' ').slice(0, 30000);
         items.push(it);
       } else if (e.isDirectory()) {
         const children = this.scan(path.join(abs, e.name), key, withText);
-        if (children.length) items.push({ type: 'dir', name: e.name, label: pretty(e.name), path: key, children, idx: 0, order: 1e9 });
+        if (children.length) items.push({ type: 'dir', name: e.name, num: numOf(e.name), label: pretty(e.name), path: key, children, idx: 0, order: 1e9 });
       }
     }
     return items.sort((a, b) => (a.type !== b.type ? (a.type === 'page' ? -1 : 1) : b.idx - a.idx || a.order - b.order || coll.compare(a.name, b.name)));
@@ -113,16 +114,31 @@ class Docs {
     fs.renameSync(f + '.tmp', f);
   }
 
-  create(input, title) {
-    let rel = String(input || '').replace(/\\/g, '/').split('/')
-      .map((s) => s.trim().replace(/[<>:"|?*\x00-\x1f]/g, ''))
-      .filter((s) => s && !s.startsWith('.')).join('/');
-    rel = rel.replace(/\.md$/i, '');
-    if (!rel) throw err(400, 'Informe um caminho válido');
+  // Cria página ou pasta com numeração automática: pastas 01, 02...; páginas 01.01-, 01.02-...
+  add(dir, title, kind) {
+    title = String(title || '').trim();
+    if (!title) throw err(400, 'Informe um título');
+    dir = String(dir || '').replace(/\\/g, '/').split('/').filter((s) => s && s !== '.' && s !== '..' && !s.startsWith('.')).join('/');
+    const abs = this.resolve(dir);
+    fs.mkdirSync(abs, { recursive: true });
+    const prefix = (path.posix.basename(dir).match(/^(\d+(?:\.\d+)*)(?=[-_.\s])/) || [])[1] || '';
+    const re = prefix ? new RegExp('^' + prefix.replace(/\./g, '\\.') + '\\.(\\d+)(?![\\d.])') : /^(\d+)(?![\d.])/;
+    let max = 0;
+    for (const n of fs.readdirSync(abs)) { const m = n.match(re); if (m) max = Math.max(max, Number(m[1])); }
+    const label = (prefix ? prefix + '.' : '') + String(max + 1).padStart(2, '0');
+    const pre = dir ? dir + '/' : '';
+    const asciiSlug = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pagina';
+    if (kind === 'folder') {
+      const safe = title.normalize('NFC').replace(/[<>:"\/\\|?*\x00-\x1f]/g, '').replace(/\s+/g, '-').replace(/^[-.]+/, '') || 'secao';
+      const rel = `${pre}${label}-${safe}/${label}.01-introducao`;
+      const f = this.resolve(rel + '.md');
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, '# Introdução\n\n');
+      return rel;
+    }
+    const rel = `${pre}${label}-${asciiSlug}`;
     const f = this.resolve(rel + '.md');
-    if (fs.existsSync(f)) throw err(409, 'Já existe uma página nesse caminho');
-    fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.writeFileSync(f, `# ${title || pretty(path.basename(rel))}\n\n`);
+    fs.writeFileSync(f, `# ${title}\n\n`);
     return rel;
   }
 }

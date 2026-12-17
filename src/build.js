@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { Docs } = require('./docs');
-const { VENDOR } = require('./server');
+const { VENDOR, KATEX, FONT_FILES, fontPath } = require('./server');
 
 const WEB = path.join(__dirname, '..', 'web');
 const ASSET = /\.(png|jpe?g|gif|svg|webp|avif|ico|pdf|mp4|webm|mp3|wav|csv|txt|zip)$/i;
@@ -38,6 +38,12 @@ function build({ root, out, base = '' }) {
   w('.nojekyll', '');
   ['app.js', 'style.css'].forEach((f) => fs.copyFileSync(path.join(WEB, f), path.join(out, f)));
   Object.entries(VENDOR).forEach(([url, get]) => { fs.mkdirSync(path.dirname(path.join(out, url)), { recursive: true }); fs.copyFileSync(get(), path.join(out, url)); });
+  const kd = path.join(out, 'vendor', 'katex');
+  fs.mkdirSync(path.join(kd, 'fonts'), { recursive: true });
+  ['katex.min.js', 'katex.min.css'].forEach((f) => fs.copyFileSync(path.join(KATEX, f), path.join(kd, f)));
+  fs.readdirSync(path.join(KATEX, 'fonts')).filter((f) => f.endsWith('.woff2')).forEach((f) => fs.copyFileSync(path.join(KATEX, 'fonts', f), path.join(kd, 'fonts', f)));
+  fs.mkdirSync(path.join(out, 'vendor', 'fonts'), { recursive: true });
+  FONT_FILES.forEach((n) => fs.copyFileSync(fontPath(n), path.join(out, 'vendor', 'fonts', n)));
   walkAssets(docs.root, '', (r) => { const dst = path.join(out, 'files', r); fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.copyFileSync(path.join(docs.root, r), dst); });
   return { pages: idx.length };
 }
